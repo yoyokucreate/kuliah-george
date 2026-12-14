@@ -4836,12 +4836,18 @@ const bukaTopik=no=>{history.replaceState(null,'','#topik-'+no);q.value=no;q.dis
 const labelKembali=()=>{kembali.hidden=!tumpuk.length;if(tumpuk.length)kembali.textContent='← Kembali ke halaman sebelumnya'};
 kembali.addEventListener('click',()=>{const p=tumpuk.pop();labelKembali();if(!p)return;history.replaceState(null,'','#topik-'+p.no);q.value=p.q;q.dispatchEvent(new Event('input'));const ke=()=>{if(p.el&&p.el.isConnected){let d=p.el.parentElement;while(d){if(d.tagName==='DETAILS'&&!d.open)d.open=true;d=d.parentElement}p.el.scrollIntoView({block:'center'})}else window.scrollTo(0,p.y)};setTimeout(ke,80);setTimeout(ke,400);setTimeout(ke,1000)});
 q.addEventListener('input',ev=>{if(ev.isTrusted){tumpuk.length=0;labelKembali()}});
+/*catat-posisi (capture, jalan lebih dulu): SETIAP tautan '#...' di dalam topik (#topik-N, #N, #uN-N, #catatan-N, dst.) mencatat posisi asal, jadi tombol kembali selalu muncul*/
+document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
+ if(a.classList.contains('buka-catatan'))return;const sec=a.closest('.topik');if(!sec)return;
+ const mt=/^#(?:topik-)?(\d{1,3})$/.exec(a.getAttribute('href'));
+ if(mt&&String(parseInt(mt[1],10))===sec.dataset.no)return;
+ const t=tumpuk[tumpuk.length-1];if(t&&t.el===a&&Math.abs(t.y-window.scrollY)<2)return;
+ tumpuk.push({no:sec.dataset.no,q:q.value,y:window.scrollY,el:a});labelKembali()},true);
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
  const sec=a.closest('.topik');if(!sec)return;
- const mt=/^#topik-(\d{1,3})$/.exec(a.getAttribute('href'));
- if(mt){ev.preventDefault();const asal=sec.dataset.no;if(asal&&asal!==String(parseInt(mt[1],10)))tumpuk.push({no:asal,q:q.value,y:window.scrollY,el:a});labelKembali();bukaTopik(parseInt(mt[1],10));return}
- if(!a.closest('.catatan-isi'))return;
- const x=document.getElementById(a.getAttribute('href').slice(1));if(x){ev.preventDefault();x.scrollIntoView({behavior:'smooth',block:'start'})}});
+ const mt=/^#(?:topik-)?(\d{1,3})$/.exec(a.getAttribute('href'));
+ if(mt){ev.preventDefault();bukaTopik(parseInt(mt[1],10));return}
+ const x=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(x){ev.preventDefault();let d=x.parentElement;while(d){if(d.tagName==='DETAILS'&&!d.open)d.open=true;d=d.parentElement}x.scrollIntoView({behavior:'smooth',block:'start'})}});
 chips.forEach(c=>c.addEventListener('click',()=>{
  /*chip-ketik: chip ber-data-cari (mis. SSC) = mengetik teks itu di kotak pencarian; klik lagi = kosongkan*/
  if(c.dataset.cari){const on=c.getAttribute('aria-pressed')!=='true';aktif=null;

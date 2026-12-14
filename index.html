@@ -4828,18 +4828,18 @@ document.addEventListener('click',ev=>{const a=ev.target.closest('a.buka-catatan
 /*tombol Video Kuliah: langsung memutar video pertama topik di pemutar (daftar rekaman lain ikut tampil di pemutar)*/
 if(a.classList.contains('tombol-vkuliah')){const v=document.querySelector(a.getAttribute('href')+' a.p-video');if(v){v.click();return}}const d=document.getElementById(a.getAttribute('href').slice(1));if(!d)return;d.open=!d.open;if(d.open)d.scrollIntoView({behavior:'smooth',block:'start'})});
 /*tautan-topik: semua tautan '#topik-N' (tabel kaitan, ringkasan, sorotan, "juga di") membuka topik itu lewat kotak cari.
- Topik asal dicatat di tumpukan; tombol melayang "Kembali ke topik NN" memulihkan topik asal (kotak cari diisi nomor asal), tanpa mengosongkan kotak cari lebih dulu.*/
+ Posisi asal (tautan yang diklik, isi kotak cari, scroll) dicatat di tumpukan; tombol melayang "Kembali ke halaman sebelumnya" memulihkan persis posisi itu (14 Des 2026).*/
 const tumpuk=[];const kembali=document.createElement('button');kembali.type='button';kembali.hidden=true;kembali.id='kembali-topik';
 document.head.insertAdjacentHTML('beforeend','<style>#kembali-topik{position:fixed;left:1rem;bottom:1rem;z-index:60;background:var(--teal,#0f6b66);color:#fff;border:0;border-radius:999px;padding:.55rem 1rem;font:600 .9rem system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}#kembali-topik[hidden]{display:none}</style>');
 document.body.appendChild(kembali);
 const bukaTopik=no=>{history.replaceState(null,'','#topik-'+no);q.value=no;q.dispatchEvent(new Event('input'));setTimeout(()=>{const s=document.getElementById('topik-'+no);if(s)s.scrollIntoView({behavior:'smooth',block:'start'})},80)};
-const labelKembali=()=>{kembali.hidden=!tumpuk.length;if(tumpuk.length)kembali.textContent='← Kembali ke topik '+tumpuk[tumpuk.length-1]};
-kembali.addEventListener('click',()=>{const no=tumpuk.pop();labelKembali();if(!no)return;history.replaceState(null,'','#topik-'+no);q.value='';q.dispatchEvent(new Event('input'));const ke=()=>{const s=document.getElementById('topik-'+no);if(!s)return;const b=s.closest('details.bab');if(b&&!b.open)b.open=true;s.scrollIntoView({block:'start'})};setTimeout(ke,80);setTimeout(ke,400);setTimeout(ke,1000)});
+const labelKembali=()=>{kembali.hidden=!tumpuk.length;if(tumpuk.length)kembali.textContent='← Kembali ke halaman sebelumnya'};
+kembali.addEventListener('click',()=>{const p=tumpuk.pop();labelKembali();if(!p)return;history.replaceState(null,'','#topik-'+p.no);q.value=p.q;q.dispatchEvent(new Event('input'));const ke=()=>{if(p.el&&p.el.isConnected){let d=p.el.parentElement;while(d){if(d.tagName==='DETAILS'&&!d.open)d.open=true;d=d.parentElement}p.el.scrollIntoView({block:'center'})}else window.scrollTo(0,p.y)};setTimeout(ke,80);setTimeout(ke,400);setTimeout(ke,1000)});
 q.addEventListener('input',ev=>{if(ev.isTrusted){tumpuk.length=0;labelKembali()}});
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
  const sec=a.closest('.topik');if(!sec)return;
  const mt=/^#topik-(\d{1,3})$/.exec(a.getAttribute('href'));
- if(mt){ev.preventDefault();const asal=sec.dataset.no;if(asal&&asal!==String(parseInt(mt[1],10))&&tumpuk[tumpuk.length-1]!==asal)tumpuk.push(asal);labelKembali();bukaTopik(parseInt(mt[1],10));return}
+ if(mt){ev.preventDefault();const asal=sec.dataset.no;if(asal&&asal!==String(parseInt(mt[1],10)))tumpuk.push({no:asal,q:q.value,y:window.scrollY,el:a});labelKembali();bukaTopik(parseInt(mt[1],10));return}
  if(!a.closest('.catatan-isi'))return;
  const x=document.getElementById(a.getAttribute('href').slice(1));if(x){ev.preventDefault();x.scrollIntoView({behavior:'smooth',block:'start'})}});
 chips.forEach(c=>c.addEventListener('click',()=>{

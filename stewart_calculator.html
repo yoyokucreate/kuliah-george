@@ -56,7 +56,7 @@ a{color:var(--aksen)}
 <section>
 <h2>Metode</h2>
 <select id="mode" aria-label="Metode">
-<option value="story">Story (Na–Cl, albumin, UI): paling mudah, sesuai kuliah</option>
+<option value="story">Story 2004 (Na–Cl, albumin, UI): paling mudah, sesuai kuliah</option>
 <option value="me">Magder–Emami 2015 (air, klorida, albumin, fosfat): paling rinci</option>
 </select>
 <p class="cat" id="saran"></p>
@@ -241,7 +241,7 @@ function hitungME(ph,pco2,be,sbeHitung,hco3Hitung,na,cl,lak,albGl,pi){
   (cat.length?"<div class='cat'><b>Catatan</b><ul><li>"+cat.join("</li><li>")+"</li></ul></div>":"")+
   "<div class='cat'>Rumus: air = 0,3×(Na−140); klorida = 102 − Cl×140/Na; albumin = (42−alb g/L)×(0,148×pH−0,818); other = BE − (air+klorida+albumin); fosfat = 0,309×(pH−0,46)×(0,8−PO₄ mmol/L), tidak termasuk 'other'. Negatif mengasamkan. Sumber: Magder S, Emami A. Practical approach to physical-chemical acid-base management. Stewart at the bedside. Ann Am Thorac Soc. 2015;12(1):111-7. doi:10.1513/AnnalsATS.201409-426OI (PMID 25496220).</div>";
 }
-var SARAN={story:"Rekomendasi: pakai Story bila data terbatas atau untuk belajar dari kuliah (BE dan HCO₃⁻ dihitung otomatis).",me:"Rekomendasi: pakai Magder–Emami bila ada standard BE dari analisa gas darah dan fosfat; memisahkan efek air dari klorida dan memperhitungkan pH."};
+var SARAN={story:"Rekomendasi: pakai Story 2004 bila data terbatas atau untuk belajar dari kuliah (BE dan HCO₃⁻ dihitung otomatis).",me:"Rekomendasi: pakai Magder–Emami bila ada standard BE dari analisa gas darah dan fosfat; memisahkan efek air dari klorida dan memperhitungkan pH."};
 function tampilSaran(){$("saran").textContent=SARAN[$("mode").value]}
 $("mode").addEventListener("change",function(){tampilSaran();hitung()});tampilSaran();
 $("hitung").addEventListener("click",hitung);

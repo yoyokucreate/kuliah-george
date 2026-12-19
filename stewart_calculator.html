@@ -67,7 +67,7 @@ a{color:var(--aksen)}
 <div><label for="na">Na⁺ (mEq/L) <span class="wajib">*</span></label><input id="na" inputmode="decimal" placeholder="140"></div>
 <div><label for="cl">Cl⁻ (mEq/L) <span class="wajib">*</span></label><input id="cl" inputmode="decimal" placeholder="108"></div>
 <div><label for="alb">Albumin <span class="wajib">*</span></label><input id="alb" inputmode="decimal" placeholder="25"></div>
-<div><label for="satalb">Satuan albumin</label><select id="satalb"><option value="gl" selected>g/L</option><option value="gdl">g/dL</option></select></div>
+<div><label for="satalb">Satuan albumin (rumus memakai g/L)</label><select id="satalb"><option value="gl" selected>g/L</option><option value="gdl">g/dL</option></select></div>
 <div style="grid-column:1/-1"><label for="sbe"><span id="lsbe">Standard base excess (mEq/L)</span> <span id="tsbe"></span></label><input id="sbe" inputmode="decimal" placeholder="mis. −10,5"><div class="cat" id="hsbe" style="margin:2px 0 0"></div></div>
 </div>
 <div class="sekat">Opsional (memperjelas penjelasan UA)</div>
@@ -116,9 +116,7 @@ var SARAN={story:"Story 2004: paling mudah. Wajib: pH, pCO₂, Na⁺, Cl⁻, alb
 function atur(){
  var m=$("mode").value;
 $("saran").textContent=SARAN[m];
- var u=m==="story"?"gl":"gdl";
- if($("satalb").value!==u){var x=num("alb");if(x!==null&&!Number.isNaN(x)){$("alb").value=String(u==="gl"?x*10:x/10).replace(".",",")}$("satalb").value=u}
- $("alb").placeholder=u==="gl"?"25":"2,5";
+ $("alb").placeholder=$("satalb").value==="gl"?"25":"2,5";
  $("lsbe").textContent="Base excess (BE, mEq/L)";
  if(m==="me"){$("tsbe").innerHTML='<span class="wajib">*</span>';$("hsbe").textContent="Wajib: pakai standard BE dari mesin analisa gas darah."}
  else{$("tsbe").innerHTML='<span class="opt">opsional</span>';$("hsbe").textContent="Kosong = dihitung dari pH dan pCO₂ (Van Slyke). Isi dari analisa gas darah bila ada."}
@@ -217,13 +215,14 @@ function hitung(){
 $("hitung").addEventListener("click",hitung);
 $("mode").addEventListener("change",function(){atur();hitung()});
 document.querySelectorAll("input,select").forEach(function(e){if(e.id!=="mode"){e.addEventListener("input",hitung);e.addEventListener("change",hitung)}});
-$("bersih").addEventListener("click",function(){document.querySelectorAll("input").forEach(function(e){e.value=""});$("satalb").value=$("mode").value==="me"?"gdl":"gl";pesan("Isi kolom bertanda *, lalu tekan Hitung.")});
+$("bersih").addEventListener("click",function(){document.querySelectorAll("input").forEach(function(e){e.value=""});$("satalb").value="gl";pesan("Isi kolom bertanda *, lalu tekan Hitung.")});
 $("contoh").addEventListener("click",function(){
  var v=$("mode").value==="me"
-  ?{ph:"7,33",pco2:"25",na:"136",cl:"112",alb:"2,0",sbe:"-11,2",lak:"0,9",pi:"1,96",hco3:""}   // kasus 1 Magder & Emami 2015 (albumin g/L)
+  ?{ph:"7,33",pco2:"25",na:"136",cl:"112",alb:"20",sbe:"-11,2",lak:"0,9",pi:"1,96",hco3:""}   // kasus 1 Magder & Emami 2015 (albumin g/L)
   :{ph:"7,31",pco2:"29",na:"138",cl:"112",alb:"20",sbe:"",lak:"4,0",pi:"",hco3:""};          // BE kosong: dihitung Van Slyke
- Object.keys(v).forEach(function(k){$(k).value=v[k]});$("satalb").value=$("mode").value==="me"?"gdl":"gl";hitung();
+ Object.keys(v).forEach(function(k){$(k).value=v[k]});$("satalb").value="gl";hitung();
 });
+$("satalb").addEventListener("change",function(){$("alb").placeholder=$("satalb").value==="gl"?"25":"2,5"});
 atur();
 })();
 </script>

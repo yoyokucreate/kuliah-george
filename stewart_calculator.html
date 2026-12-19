@@ -216,8 +216,10 @@ $("mode").addEventListener("change",function(){atur();hitung()});
 document.querySelectorAll("input,select").forEach(function(e){if(e.id!=="mode"){e.addEventListener("input",hitung);e.addEventListener("change",hitung)}});
 $("bersih").addEventListener("click",function(){document.querySelectorAll("input").forEach(function(e){e.value=""});$("satalb").value="gdl";pesan("Isi kolom bertanda *, lalu tekan Hitung.")});
 $("contoh").addEventListener("click",function(){
- var v={ph:"7,31",pco2:"29",na:"138",cl:"112",alb:"2,0",sbe:"-10,5",lak:"4,0",pi:"",hco3:""};
- Object.keys(v).forEach(function(k){$(k).value=v[k]});$("satalb").value="gdl";hitung();
+ var v=$("mode").value==="me"
+  ?{ph:"7,33",pco2:"25",na:"136",cl:"112",alb:"20",sbe:"-11,2",lak:"0,9",pi:"1,96",hco3:""}   // kasus 1 Magder & Emami 2015 (albumin g/L)
+  :{ph:"7,31",pco2:"29",na:"138",cl:"112",alb:"2,0",sbe:"",lak:"4,0",pi:"",hco3:""};          // BE kosong: dihitung Van Slyke
+ Object.keys(v).forEach(function(k){$(k).value=v[k]});$("satalb").value=$("mode").value==="me"?"gl":"gdl";hitung();
 });
 atur();
 })();

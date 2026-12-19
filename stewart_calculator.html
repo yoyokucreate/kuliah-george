@@ -48,7 +48,13 @@ button.sekunder{background:#fff;color:var(--aksen)}
 </header>
 <main>
 <section>
-<h2>Data laboratorium</h2>
+<h2>Metode</h2>
+<select id="mode" aria-label="Metode">
+<option value="story">Story (Na–Cl, albumin, UI): paling mudah, sesuai kuliah</option>
+<option value="me">Magder–Emami 2015 (air, klorida, albumin, fosfat): paling rinci</option>
+</select>
+<p class="cat" id="saran"></p>
+<h2 style="margin-top:14px">Data laboratorium</h2>
 <div class="grid">
 <div><label for="ph">pH arteri</label><input id="ph" inputmode="decimal" placeholder="7,30"></div>
 <div><label for="pco2">pCO₂ (mmHg)</label><input id="pco2" inputmode="decimal" placeholder="30"></div>
@@ -61,13 +67,13 @@ button.sekunder{background:#fff;color:var(--aksen)}
 <div><label for="alb">Albumin</label><input id="alb" inputmode="decimal" placeholder="2,5"></div>
 <div><label for="satalb">Satuan albumin</label><select id="satalb"><option value="gdl">g/dL</option><option value="gl">g/L</option></select></div>
 </div>
-<details class="opsi"><summary>Opsional: Ca²⁺ terionisasi, Mg²⁺, fosfat (untuk SIG)</summary>
+<details class="opsi"><summary>Opsional: Ca²⁺ terionisasi, Mg²⁺, fosfat (SIG dan mode Magder–Emami)</summary>
 <div class="grid" style="margin-top:8px">
 <div><label for="ca">Ca²⁺ terionisasi (mmol/L)</label><input id="ca" inputmode="decimal" placeholder="1,15"></div>
 <div><label for="mg">Mg²⁺ (mmol/L)</label><input id="mg" inputmode="decimal" placeholder="0,80"></div>
 <div><label for="pi">Fosfat (mmol/L)</label><input id="pi" inputmode="decimal" placeholder="1,10"></div>
 </div>
-<p class="cat">Kosong = nilai normal (1,15; 0,80; 1,10) dipakai untuk SIG.</p>
+<p class="cat">Kosong = nilai normal (1,15; 0,80; 1,10) dipakai untuk SIG. Mode Magder–Emami: fosfat kosong = efek fosfat tidak dihitung.</p>
 </details>
 <div class="tombol">
 <button id="hitung" type="button">Hitung</button>
@@ -106,6 +112,7 @@ function hitung(){
  if(sbe===null){sbe=0.93*(hco3-24.4+14.8*(ph-7.4));sbeHitung=true}
  var laktat=lak===null?0:lak;
  var albGl=albGdl*10;
+ if($("mode").value==="me"){return hitungME(ph,pco2,sbe,sbeHitung,hco3Hitung,na,cl,lak,albGl,pi)}
  // Efek Story (mEq/L; negatif = mengasamkan)
  var efekNaCl=(na-cl)-38;
  var efekAlb=0.25*(42-albGl);
@@ -171,6 +178,52 @@ function hitung(){
   "<div class='cat'>SIG (Figge) memakai model berbeda dari rumus Story, sehingga angkanya tidak persis sama dengan UI. Rumus: efek Na–Cl = (Na – Cl) – 38; efek albumin = 0,25 × (42 – albumin g/L); UI = SBE – efek Na–Cl – efek albumin. Nilai negatif mengasamkan.</div>";
 }
 
+function hitungME(ph,pco2,be,sbeHitung,hco3Hitung,na,cl,lak,albGl,pi){
+ // Magder S, Emami A. Ann Am Thorac Soc 2015;12(1):111-117
+ var air=0.3*(na-140);
+ var clc=cl*140/na;
+ var klor=102-clc;
+ var albE=(42-albGl)*(0.148*ph-0.818);
+ var lain=be-(air+klor+albE);
+ var fos=pi===null?null:0.309*(ph-0.46)*(0.8-pi);
+ var h=$("hasil");
+ var tag=[];
+ if(ph<7.39)tag.push("asidemia");else if(ph>7.41)tag.push("alkalemia");else tag.push("pH normal");
+ if(pco2>42)tag.push("asidosis respiratorik");else if(pco2<38)tag.push("alkalosis respiratorik");
+ if(be<-1)tag.push("asidosis metabolik");else if(be>1)tag.push("alkalosis metabolik");
+ var komp=[["Air (Na)",air],["Klorida",klor],["Albumin",albE],["Lain-lain (other)",lain]];
+ if(fos!==null)komp.push(["Fosfat",fos]);
+ function bt(nama,v){var p=Math.max(-20,Math.min(20,v))/20*50,kiri=p<0?50+p:50,lebar=Math.abs(p),w=v<0?"var(--asam)":(v>0?"var(--basa)":"var(--netral)");
+  return "<div class='batang'><div class='nama'><span>"+nama+"</span><b>"+tanda(v,1)+" mmol/L</b></div><div class='rel'><div class='isi' style='left:"+kiri+"%;width:"+lebar+"%;background:"+w+"'></div></div></div>"}
+ function br(a,b,c){return "<div class='baris'><span>"+a+(c?" <small>"+c+"</small>":"")+"</span><b>"+b+"</b></div>"}
+ var ps=[];
+ var dom=komp.slice(0,4).slice().sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1])})[0];
+ if(Math.abs(be)>1)ps.push("BE "+tanda(be,1)+" terutama dijelaskan oleh efek "+dom[0].toLowerCase()+" ("+tanda(dom[1],1)+").");
+ if(air<=-1)ps.push("Na rendah ("+f(na,0)+"): pengenceran menyempitkan SID dan mengasamkan; periksa asupan air bebas.");
+ if(air>=1)ps.push("Na tinggi ("+f(na,0)+"): defisit air melebarkan SID dan mengalkalikan.");
+ if(klor<=-2)ps.push("Hiperkloremia (Cl terkoreksi "+f(clc,1)+"): penyebab umum NaCl 0,9%, RTA, kehilangan GI; pertimbangkan cairan seimbang.");
+ if(klor>=2)ps.push("Hipokloremia (Cl terkoreksi "+f(clc,1)+") mengalkalikan: muntah, suction NG, diuretik, atau kompensasi hiperkapnia kronik.");
+ if(albE>=2)ps.push("Hipoalbuminemia ("+f(albGl,0)+" g/L) mengalkalikan dan dapat menutupi asidosis dari BE dan anion gap.");
+ if(albE<=-2)ps.push("Albumin tinggi memberi efek asam ringan.");
+ if(lain<=-2){var t="Anion tak terukur "+f(lain,1)+" mmol/L: penyebab anion gap lebar (ketoasid, laktat, gagal ginjal/sulfat, toksin).";
+  if(fos!==null&&fos<0)t+=" Fosfat menjelaskan "+tanda(fos,1)+", sisa "+tanda(lain-fos,1)+".";
+  t+=lak!==null?" Laktat "+f(lak,1)+" mmol/L"+(lak<=2?", jadi laktat bukan anion utama.":", ikut berkontribusi."):" Periksa laktat langsung.";ps.push(t)}
+ if(lain>=2)ps.push("'Other' positif ("+tanda(lain,1)+") menandakan kation tak terukur, mis. pada hiperkapnia kronik.");
+ if(Math.abs(be)<=1&&(Math.abs(klor)>=2||Math.abs(lain)>=2||Math.abs(albE)>=2))ps.push("BE hampir normal, tetapi proses metabolik yang berlawanan dapat saling meniadakan.");
+ var cat=[];
+ if(sbeHitung)cat.push("BE tidak diisi: dihitung dari pH dan HCO₃⁻ (Van Slyke). Metode ini sebaiknya memakai standard base excess dari mesin analisa gas darah.");
+ if(fos===null)cat.push("Fosfat tidak diisi: efek fosfat tidak dihitung.");
+ h.innerHTML="<h2>Hasil · Magder–Emami</h2><div class='status'><b>"+tag.join(", ")+"</b></div>"+
+  "<div class='baris'><span><b>Other (anion tak terukur)</b></span><b>"+tanda(lain,1)+" mmol/L</b></div>"+
+  komp.map(function(c){return bt(c[0],c[1])}).join("")+bt("Base excess",be)+
+  "<p class='cat'>Cl terkoreksi "+f(clc,1)+" · Albumin "+f(albGl,1)+" g/L"+(pi!==null?" · Fosfat "+f(pi,2)+" mmol/L":"")+(lak!==null?" · Laktat "+f(lak,1)+" mmol/L":"")+"</p>"+
+  (ps.length?"<div class='cat'><b>Pembacaan</b><ul><li>"+ps.join("</li><li>")+"</li></ul></div>":"")+
+  (cat.length?"<div class='cat'><b>Catatan</b><ul><li>"+cat.join("</li><li>")+"</li></ul></div>":"")+
+  "<div class='cat'>Rumus: air = 0,3×(Na−140); klorida = 102 − Cl×140/Na; albumin = (42−alb g/L)×(0,148×pH−0,818); other = BE − (air+klorida+albumin); fosfat = 0,309×(pH−0,46)×(0,8−PO₄ mmol/L), tidak termasuk 'other'. Negatif mengasamkan. Sumber: Magder S, Emami A. Practical approach to physical-chemical acid-base management. Stewart at the bedside. Ann Am Thorac Soc. 2015;12(1):111-7. doi:10.1513/AnnalsATS.201409-426OI (PMID 25496220).</div>";
+}
+var SARAN={story:"Rekomendasi: pakai Story bila data terbatas atau untuk belajar dari kuliah (BE dan HCO₃⁻ dihitung otomatis).",me:"Rekomendasi: pakai Magder–Emami bila ada standard BE dari analisa gas darah dan fosfat; memisahkan efek air dari klorida dan memperhitungkan pH."};
+function tampilSaran(){$("saran").textContent=SARAN[$("mode").value]}
+$("mode").addEventListener("change",function(){tampilSaran();hitung()});tampilSaran();
 $("hitung").addEventListener("click",hitung);
 document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",hitung);e.addEventListener("change",hitung)});
 $("bersih").addEventListener("click",function(){document.querySelectorAll("input").forEach(function(e){e.value=""});$("satalb").value="gdl";$("hasil").innerHTML="<h2>Hasil</h2><p class='kosong'>Isi minimal pH, pCO₂, Na⁺, Cl⁻, dan albumin, lalu tekan Hitung.</p>"});

@@ -158,11 +158,78 @@ function hitung(){
  var fos=pi===null?null:0.309*(ph-0.46)*(0.8-pi);
  var ag=na-cl-hco3, agK=ag+0.25*(42-albGl);
 
- // status
- var tag=[];
- if(ph<7.35)tag.push("asidemia");else if(ph>7.45)tag.push("alkalemia");else tag.push("pH normal");
- if(pco2>45)tag.push("asidosis respiratorik");else if(pco2<35)tag.push("alkalosis respiratorik");
- if(be<-2)tag.push("asidosis metabolik");else if(be>2)tag.push("alkalosis metabolik");
+ // ---- diagnosis: gangguan primer, lalu kompensasi ----
+ var M=be<-2?"asam":(be>2?"basa":"normal");
+ var R=pco2>45?"asam":(pco2<35?"basa":"normal");
+ var asidemia=ph<7.35,alkalemia=ph>7.45;
+ var kead=asidemia?"Asidemia":(alkalemia?"Alkalemia":"pH normal");
+ var asamPrimer=ph<=7.40;
+ var judul="",komp1="",pen=[],jenis={};
+ var ePwin=1.5*hco3+8, ePalk=40+0.7*(hco3-24);
+ function ketPco2(e,tol){var d=pco2-e,r="pCO₂ diharapkan "+f(e,0)+" ± "+tol+", terukur "+f(pco2,0);
+  if(Math.abs(d)<=tol)return [r+": kompensasi memadai",0];
+  return d<0?[r+": pCO₂ lebih rendah dari harapan",-1]:[r+": pCO₂ lebih tinggi dari harapan",1]}
+ function ketHco3(pAsam){var d=pco2-40,a,k;
+  if(pAsam){a=24+0.1*d;k=24+0.35*d}else{a=24+0.2*d;k=24+0.45*d}
+  var near=Math.abs(hco3-a)<=Math.abs(hco3-k)?"akut":"kronik";
+  return {a:a,k:k,jenis:near,teks:"HCO₃⁻ diharapkan ≈ "+f(a,0)+" (akut) atau ≈ "+f(k,0)+" (kronik), terukur "+f(hco3,0)}}
+ if(M==="normal"&&R==="normal"){
+  judul=(asidemia||alkalemia)?kead+" tanpa gangguan primer yang jelas":"Keseimbangan asam-basa dalam batas normal";
+  komp1=(asidemia||alkalemia)?"BE dan pCO₂ normal tetapi pH abnormal: periksa kembali data atau ulang analisa gas darah.":"Tidak ada kompensasi yang diperlukan.";
+  pen.push("pH "+f(ph,2)+", pCO₂ "+f(pco2,0)+" mmHg, BE "+t(be,1)+" semuanya dalam batas wajar."+(Math.abs(ua)>=2||Math.abs(albE)>=2?" Namun komponen Stewart saling meniadakan (lihat penguraian di bawah).":""));
+ }else if(M!=="normal"&&R!=="normal"&&M===R){
+  var as=M==="asam";
+  judul=kead+" · "+(as?"Asidosis":"Alkalosis")+" metabolik + "+(as?"asidosis":"alkalosis")+" respiratorik (gangguan campuran)";
+  komp1="Keduanya searah, sehingga tidak ada kompensasi: pH bergeser lebih jauh.";
+  pen.push("BE "+t(be,1)+" menunjukkan komponen metabolik "+(as?"asam":"basa")+", dan pCO₂ "+f(pco2,0)+" mmHg menunjukkan komponen respiratorik "+(as?"asam (hiperkapnia)":"basa (hipokapnia)")+". Keduanya menggeser pH ke arah yang sama.");
+  jenis[as?"masid":"malk"]=1;jenis[as?"rasid":"ralk"]=1;
+ }else if(M!=="normal"&&R==="normal"){
+  var as2=M==="asam";
+  judul=kead+" · "+(as2?"Asidosis":"Alkalosis")+" metabolik";
+  var e=as2?ePwin:ePalk,tol=as2?2:5,kk=ketPco2(e,tol);
+  komp1="Kompensasi respiratorik belum tampak ("+kk[0]+"). Bisa masih dini, atau ada gangguan respiratorik yang menahan kompensasi.";
+  pen.push("BE "+t(be,1)+" "+(as2?"negatif":"positif")+" menandakan gangguan metabolik "+(as2?"asam":"basa")+"; pCO₂ "+f(pco2,0)+" mmHg masih normal, jadi paru belum mengompensasi.");
+  jenis[as2?"masid":"malk"]=1;
+ }else if(M==="normal"&&R!=="normal"){
+  var as3=R==="asam",kh=ketHco3(as3);
+  judul=kead+" · "+(as3?"Asidosis":"Alkalosis")+" respiratorik";
+  var nol=Math.abs(be)<=2;
+  komp1="Kompensasi metabolik belum tampak ("+kh.teks+"): kemungkinan "+"akut"+", karena ginjal baru bekerja bila gangguan berlangsung berhari-hari.";
+  pen.push("pCO₂ "+f(pco2,0)+" mmHg "+(as3?"tinggi (hipoventilasi)":"rendah (hiperventilasi)")+" adalah penyebab utama perubahan pH; BE "+t(be,1)+" masih normal.");
+  jenis[as3?"rasid":"ralk"]=1;
+ }else{
+  // berlawanan arah: tentukan primer dari arah pH
+  if(M==="asam"&&R==="basa"){
+   if(asamPrimer){
+    var kk2=ketPco2(ePwin,2);
+    judul=kead+" · Asidosis metabolik";
+    komp1="Kompensasi respiratorik: hipokapnia (alkalosis respiratorik) — "+kk2[0]+(kk2[1]<0?" (kemungkinan ada alkalosis respiratorik tambahan)":(kk2[1]>0?" (kompensasi belum penuh)":""))+".";
+    pen.push("pH "+f(ph,2)+(asidemia?" (asidemia)":"")+" dan BE "+t(be,1)+" negatif: asam menumpuk atau basa hilang, jadi asidosis metabolik adalah gangguan primer. pCO₂ rendah ("+f(pco2,0)+" mmHg) adalah usaha paru membuang CO₂ untuk menaikkan pH.");
+    jenis.masid=1;if(kk2[1]>0)jenis.kurang=1;
+   }else{
+    var kh2=ketHco3(false);
+    judul=kead+" · Alkalosis respiratorik";
+    komp1="Kompensasi metabolik: BE negatif ("+kh2.teks+") — "+kh2.jenis+".";
+    pen.push("pH "+f(ph,2)+" cenderung basa dan pCO₂ rendah ("+f(pco2,0)+" mmHg): hiperventilasi adalah gangguan primer. BE "+t(be,1)+" negatif menunjukkan ginjal sudah membuang basa sebagai kompensasi.");
+    jenis.ralk=1;
+   }
+  }else{ // M basa, R asam
+   if(asamPrimer){
+    var kh3=ketHco3(true);
+    judul=kead+" · Asidosis respiratorik";
+    komp1="Kompensasi metabolik: BE positif ("+kh3.teks+") — "+kh3.jenis+".";
+    pen.push("pH "+f(ph,2)+" cenderung asam dan pCO₂ tinggi ("+f(pco2,0)+" mmHg): hipoventilasi adalah gangguan primer. BE "+t(be,1)+" positif menunjukkan ginjal menahan bikarbonat sebagai kompensasi (biasanya kronik).");
+    jenis.rasid=1;
+   }else{
+    var kk4=ketPco2(ePalk,5);
+    judul=kead+" · Alkalosis metabolik";
+    komp1="Kompensasi respiratorik: hiperkapnia (asidosis respiratorik) — "+kk4[0]+".";
+    pen.push("pH "+f(ph,2)+" cenderung basa dan BE "+t(be,1)+" positif: alkalosis metabolik adalah gangguan primer. pCO₂ tinggi ("+f(pco2,0)+" mmHg) adalah hipoventilasi untuk menurunkan pH.");
+    jenis.malk=1;
+   }
+  }
+ }
+ var kritis=ph<7.20||ph>7.55;
 
  // pembacaan (sama untuk kedua metode)
  var ps=[];
@@ -190,17 +257,52 @@ function hitung(){
  if(ua>=2)ps.push("UA positif ("+t(ua,1)+"): kemungkinan kation tak terukur (mis. hiperkapnia kronik) atau selisih pengukuran; cek ulang data.");
  if(Math.abs(be)<=2&&(Math.abs(ua)>=2||Math.abs(albE)>=2||(mode==="story"?Math.abs(nacl)>=2:(Math.abs(klor)>=2||Math.abs(air)>=1))))ps.push("BE tampak normal, tetapi komponennya saling meniadakan; uraikan, jangan hanya membaca BE.");
 
+ // ---- rekomendasi penatalaksanaan (edukatif) ----
+ var rek=[];
+ var hiperCl=klKor>=108,hipoCl=klKor<=98,hipoAlb=albGl<35;
+ if(kritis)rek.push("<b>pH "+f(ph,2)+" tergolong kritis:</b> nilai ulang klinis, jalan napas, ventilasi, dan hemodinamik segera; ulang analisa gas darah setelah intervensi.");
+ if(jenis.masid){
+  rek.push("<b>Asidosis metabolik:</b> terapi utama adalah mengatasi penyebabnya, bukan menormalkan angka pH.");
+  if(ua<=-2){
+   rek.push("UA negatif ("+f(ua,1)+"): cari anion tak terukur. <i>Laktat</i>: perbaiki perfusi, resusitasi dan kendali fokus sepsis, ulang laktat. <i>Keton</i> (DKA, kelaparan, alkohol): cairan, insulin, pantau kalium. <i>Gagal ginjal</i> (sulfat, fosfat): pertimbangkan terapi pengganti ginjal. <i>Toksin</i> (metanol, etilen glikol, salisilat): hitung osmolar gap, antidot, dan dialisis bila perlu."+(lak===null?" Ukur laktat bila belum.":""));
+  }
+  if(hiperCl||(mode==="story"?nacl<=-3:klor<=-3)){
+   rek.push("Komponen klorida ikut mengasamkan (Cl terkoreksi "+f(klKor,1)+"): hindari NaCl 0,9% berlebihan, utamakan kristaloid seimbang, dan cari kehilangan bikarbonat (diare, fistula, RTA).");
+  }
+  if(hipoAlb)rek.push("Albumin rendah menutupi asidosis: pakai anion gap terkoreksi albumin ("+f(agK,1)+") dan penguraian Stewart, bukan BE atau anion gap biasa saja.");
+  rek.push(ph<=7.20?"Bikarbonat: pH ≤ 7,20 — dapat dipertimbangkan bila ada AKI stadium 2–3 (BICARICU-2; SSC 2026), sambil mengatasi penyebab. Bukan untuk asidosis laktat tanpa AKI atau pH > 7,20.":"Bikarbonat: belum ada indikasi pada pH > 7,20; fokus pada penyebab.");
+  if(jenis.kurang)rek.push("Kompensasi paru belum penuh: waspadai kelelahan napas. Bila pasien terintubasi, jangan menurunkan ventilasi menit yang sedang menjadi kompensasi.");
+ }
+ if(jenis.malk){
+  rek.push("<b>Alkalosis metabolik:</b> cari penyebab: muntah atau suction NG, diuretik, kontraksi volume, hipokalemia, hipokloremia"+(hipoCl?" (Cl terkoreksi "+f(klKor,1)+" rendah)":"")+".");
+  rek.push("Bila responsif klorida (kontraksi volume): ganti volume dengan NaCl 0,9% dan koreksi K⁺ serta Cl⁻. Kurangi atau hentikan diuretik; pada hipervolemia, asetazolamid dapat dipertimbangkan. Hindari menurunkan pCO₂ terlalu cepat pada hiperkapnia kronik.");
+ }
+ if(jenis.rasid){
+  rek.push("<b>Asidosis respiratorik:</b> tingkatkan ventilasi alveolar dan cari penyebab: sumbatan jalan napas, bronkospasme, sedasi atau opioid, kelelahan otot napas, edema paru, pneumotoraks.");
+  rek.push("Gagal napas hiperkapnik dengan pH < 7,30, kelelahan, atau penurunan kesadaran: NIV, atau intubasi bila gagal. Pada hiperkapnia kronik (PPOK), sasaran adalah pH yang membaik, bukan pCO₂ normal; turunkan pCO₂ bertahap dan beri oksigen terkontrol (SpO₂ 88–92%).");
+ }
+ if(jenis.ralk){
+  rek.push("<b>Alkalosis respiratorik:</b> cari dan atasi pemicu: hipoksemia, nyeri, ansietas, sepsis, emboli paru, gagal hati, salisilat, kelainan SSP. Pada ventilator, turunkan laju napas atau volume tidal bila pCO₂ lebih rendah dari target.");
+  if(ph>7.55)rek.push("Alkalemia berat: pantau K⁺ dan Ca²⁺ terionisasi (risiko aritmia dan tetani).");
+ }
+ if(!jenis.masid&&!jenis.malk&&!jenis.rasid&&!jenis.ralk&&(Math.abs(ua)>=2||Math.abs(albE)>=2))rek.push("pH dan BE tampak normal tetapi komponen Stewart besar: tetap cari penyebab tiap komponen (lihat penguraian), dan ulang pemeriksaan bila kondisi berubah.");
+ if(na<135)rek.push("Na⁺ "+f(na,0)+" (hiponatremia, ikut mengasamkan): nilai status volume dan air bebas; koreksi pelan (≤ 8–10 mEq/L per 24 jam).");
+ if(na>145)rek.push("Na⁺ "+f(na,0)+" (hipernatremia, ikut mengalkalikan): hitung defisit air bebas dan koreksi bertahap.");
+ if(!rek.length)rek.push("Tidak ada intervensi asam-basa khusus; lanjutkan pemantauan dan tangani penyakit dasarnya.");
+
  var rumus=mode==="story"?
   "Story 2004: efek Na–Cl = (Na⁺ – Cl⁻) – 38; efek albumin = 0,25 × (42 – albumin g/L); UA = BE – efek Na–Cl – efek albumin."
   :"Magder–Emami 2015: efek air = 0,3 × (Na⁺ – 140); efek klorida = 102 – Cl⁻ × 140/Na⁺; efek albumin = (42 – albumin g/L) × (0,148 × pH – 0,818); UA = BE – (air + klorida + albumin). Efek fosfat = 0,309 × (pH – 0,46) × (0,8 – PO₄ mmol/L), tidak termasuk UA.";
  var hit="UA = "+f(be,1)+" – ["+komp.map(function(c){return c[1]<0?"("+f(c[1],1)+")":f(c[1],1)}).join(" + ")+"] = "+t(ua,1)+" mEq/L";
 
  $("hasil").innerHTML="<h2>Hasil · "+(mode==="story"?"Story 2004":"Magder–Emami 2015")+"</h2>"+
-  "<div class='status'><b>"+tag.join(", ")+"</b></div>"+
+  "<div class='status'><b style='font-size:1.05rem'>"+judul+"</b><br><span style='font-size:.9rem'>"+komp1+"</span></div>"+
+  "<div class='cat' style='margin-top:0'><b>Penjelasan</b><ul><li>"+pen.join("</li><li>")+"</li></ul></div>"+
+  "<div class='kotak' style='background:#eef6ee'><b>Pertimbangan penatalaksanaan</b> <small>(edukatif; sesuaikan dengan klinis dan protokol setempat)</small><ul style='margin:6px 0 0;padding-left:18px'><li>"+rek.join("</li><li>")+"</li></ul></div>"+
   baris("<b>Anion tak terukur (UA)</b>","<b>"+t(ua,1)+" mEq/L</b>","negatif = anion tak terukur")+
   komp.map(function(c){return bt(c[0],c[1])}).join("")+bt("UA (anion tak terukur)",ua)+bt("Base excess (BE)",be)+
   "<div class='kotak'><b>Cara membaca UA</b><br>BE = efek "+(mode==="story"?"Na–Cl":"air + klorida")+" + efek albumin + UA, jadi UA adalah sisa BE yang tidak dijelaskan oleh Na, Cl, dan albumin. "+hit+".<br>UA negatif berarti ada anion yang tidak terukur; UA ≈ 0 berarti BE sepenuhnya dijelaskan oleh Na, Cl, dan albumin.</div>"+
-  (ps.length?"<div class='cat'><b>Pembacaan</b><ul><li>"+ps.join("</li><li>")+"</li></ul></div>":"")+
+  (ps.length?"<div class='cat'><b>Penyebab menurut penguraian Stewart</b><ul><li>"+ps.join("</li><li>")+"</li></ul></div>":"")+
   "<h2 style='font-size:.95rem;margin-top:14px'>Nilai turunan</h2>"+
   baris("Na – Cl",f(na-cl,0)+" mEq/L","normal ≈ 38")+
   baris("Cl terkoreksi Na",f(klKor,1)+" mEq/L","Cl × 140/Na; normal ≈ 102")+
@@ -209,7 +311,8 @@ function hitung(){
   baris("AG terkoreksi albumin",f(agK,1)+" mEq/L","+0,25 × (42 – alb g/L)")+
   (fos!==null?baris("Efek fosfat",t(fos,1)+" mEq/L","Magder–Emami; di luar UA"):"")+
   (catatan.length?"<div class='cat'><b>Catatan</b><ul><li>"+catatan.join("</li><li>")+"</li></ul></div>":"")+
-  "<div class='cat'>"+rumus+" Negatif mengasamkan, positif mengalkalikan.</div>";
+  "<div class='cat'>"+rumus+" Negatif mengasamkan, positif mengalkalikan.</div>"+
+  "<div class='cat'>Penilaian kompensasi memakai rumus standar (bukan dari Story atau Magder–Emami): asidosis metabolik, pCO₂ = 1,5 × HCO₃⁻ + 8 ± 2 (Winter); alkalosis metabolik, pCO₂ = 40 + 0,7 × (HCO₃⁻ – 24) ± 5; gangguan respiratorik, HCO₃⁻ naik/turun ≈ 1 (akut) atau 3,5–4 (kronik) per 10 mmHg pCO₂ pada asidosis, dan ≈ 2 (akut) atau 4–5 (kronik) pada alkalosis. Gangguan primer ditentukan dari arah pH (≤ 7,40 = asam). Rekomendasi bersifat edukatif.</div>";
 }
 
 $("hitung").addEventListener("click",hitung);
